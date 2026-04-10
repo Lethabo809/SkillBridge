@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - SkillBridge</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f2f5;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .stat-card h3 {
+            font-size: 32px;
+            color: #007bff;
+            margin-bottom: 5px;
+        }
+        .stat-card p {
+            color: #666;
+        }
+        .section {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .section h2 {
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+        .status-pending {
+            background-color: #ffc107;
+            color: #333;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-approved {
+            background-color: #28a745;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .btn-approve {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+        .btn-reject {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-delete {
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .back-link {
+            display: inline-block;
+            margin-top: 20px;
+            color: #007bff;
+            text-decoration: none;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 10px 20px;
+            background-color: #e9ecef;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .tab.active {
+            background-color: #007bff;
+            color: white;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Admin Dashboard</h1>
+        <p>Welcome, Admin! Manage opportunities and users below.</p>
+
+        <div class="stats" id="stats">
+            <div class="stat-card">
+                <h3 id="totalOpportunities">0</h3>
+                <p>Total Opportunities</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="pendingOpportunities">0</h3>
+                <p>Pending Approval</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="totalApplicants">0</h3>
+                <p>Total Applicants</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="totalProviders">0</h3>
+                <p>Total Providers</p>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('opportunities')">Opportunities</button>
+            <button class="tab" onclick="showTab('users')">Users</button>
+        </div>
+
+        <!-- Opportunities Tab -->
+        <div id="opportunitiesTab" class="tab-content active">
+            <div class="section">
+                <h2>Pending Opportunities</h2>
+                <div id="pendingTable"></div>
+            </div>
+            <div class="section">
+                <h2>All Opportunities</h2>
+                <div id="allTable"></div>
+            </div>
+        </div>
+
+        <!-- Users Tab -->
+        <div id="usersTab" class="tab-content">
+            <div class="section">
+                <h2>Applicants</h2>
+                <div id="applicantsTable"></div>
+            </div>
+            <div class="section">
+                <h2>Providers</h2>
+                <div id="providersTable"></div>
+            </div>
+        </div>
+
+        <a href="/login.html" class="back-link">← Logout</a>
+    </div>
+
+    <script>
+        // Helper functions
+        function getOpportunities() {
+            return JSON.parse(localStorage.getItem('providerOpportunities') || '[]');
+        }
+
+        function saveOpportunities(opportunities) {
+            localStorage.setItem('providerOpportunities', JSON.stringify(opportunities));
+        }
+
+        function getUsers() {
+            return JSON.parse(localStorage.getItem('users') || '[]');
+        }
+
+        // Get registered users from localStorage (from signup)
+        function getAllUsers() {
+            const users = [];
+            // Get from signup data
+            const userData = localStorage.getItem('userData');
+            if (userData) {
+                const user = JSON.parse(userData);
+                users.push(user);
+            }
+            // Also check for multiple users (if stored as array)
+            const allUsers = JSON.parse(localStorage.getItem('allUsers') || '[]');
+            return [...users, ...allUsers];
+        }
+
+        function updateStats() {
+            const opportunities = getOpportunities();
+            const pending = opportunities.filter(o => o.status === 'pending').length;
+            document.getElementById('totalOpportunities').innerText = opportunities.length;
+            document.getElementById('pendingOpportunities').innerText = pending;
+            
+            // Count users from localStorage
+            let applicants = 0;
+            let providers = 0;
+            const userData = localStorage.getItem('userData');
+            if (userData) {
+                const user = JSON.parse(userData);
+                if (user.role === 'Applicant') applicants++;
+                if (user.role === 'Provider') providers++;
+            }
+            document.getElementById('totalApplicants').innerText = applicants;
+            document.getElementById('totalProviders').innerText = providers;
+        }
+
+        function displayPending() {
+            const opportunities = getOpportunities();
+            const pending = opportunities.filter(o => o.status === 'pending');
+            const container = document.getElementById('pendingTable');
+            
+            if (pending.length === 0) {
+                container.innerHTML = '<p>No pending opportunities.</p>';
+                return;
+            }
+            
+            let html = '<table><tr><th>Title</th><th>Company</th><th>Location</th><th>Duration</th><th>Stipend</th><th>Actions</th></tr>';
+            pending.forEach((opp, idx) => {
+                const actualIndex = opportunities.findIndex(o => o.title === opp.title && o.company === opp.company);
+                html += `
+                    <tr>
+                        <td>${opp.title}</td>
+                        <td>${opp.company}</td>
+                        <td>${opp.location}</td>
+                        <td>${opp.duration}</td>
+                        <td>${opp.stipend}</td>
+                        <td>
+                            <button class="btn-approve" data-index="${actualIndex}">Approve</button>
+                            <button class="btn-reject" data-index="${actualIndex}">Reject</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            html += '</table>';
+            container.innerHTML = html;
+            
+            // Add event listeners
+            document.querySelectorAll('.btn-approve').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const index = parseInt(btn.getAttribute('data-index'));
+                    const opportunities = getOpportunities();
+                    opportunities[index].status = 'approved';
+                    saveOpportunities(opportunities);
+                    displayPending();
+                    displayAll();
+                    updateStats();
+                });
+            });
+            
+            document.querySelectorAll('.btn-reject').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const index = parseInt(btn.getAttribute('data-index'));
+                    const opportunities = getOpportunities();
+                    opportunities.splice(index, 1);
+                    saveOpportunities(opportunities);
+                    displayPending();
+                    displayAll();
+                    updateStats();
+                });
+            });
+        }
+
+        function displayAll() {
+            const opportunities = getOpportunities();
+            const container = document.getElementById('allTable');
+            
+            if (opportunities.length === 0) {
+                container.innerHTML = '<p>No opportunities.</p>';
+                return;
+            }
+            
+            let html = '<table><tr><th>Title</th><th>Company</th><th>Location</th><th>Status</th><th>Action</th></tr>';
+            opportunities.forEach((opp, index) => {
+                html += `
+                    <tr>
+                        <td>${opp.title}</td>
+                        <td>${opp.company}</td>
+                        <td>${opp.location}</td>
+                        <td><span class="${opp.status === 'approved' ? 'status-approved' : 'status-pending'}">${opp.status}</span></td>
+                        <td><button class="btn-delete" data-index="${index}">Delete</button></td>
+                    </tr>
+                `;
+            });
+            html += '</table>';
+            container.innerHTML = html;
+            
+            document.querySelectorAll('.btn-delete').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const index = parseInt(btn.getAttribute('data-index'));
+                    const opportunities = getOpportunities();
+                    opportunities.splice(index, 1);
+                    saveOpportunities(opportunities);
+                    displayPending();
+                    displayAll();
+                    updateStats();
+                });
+            });
+        }
+
+        function displayUsers() {
+            // Applicants
+            const applicants = [];
+            const providers = [];
+            const userData = localStorage.getItem('userData');
+            if (userData) {
+                const user = JSON.parse(userData);
+                if (user.role === 'Applicant') applicants.push(user);
+                if (user.role === 'Provider') providers.push(user);
+            }
+            
+            // Applicants table
+            let applicantsHtml = '<table><tr><th>Name</th><th>Email</th><th>Role</th></tr>';
+            applicants.forEach(user => {
+                const name = user.firstName + ' ' + (user.lastName || '');
+                applicantsHtml += `<tr><td>${name}</td><td>${user.email}</td><td>Applicant</td></tr>`;
+            });
+            applicantsHtml += '</table>';
+            if (applicants.length === 0) applicantsHtml = '<p>No applicants registered yet.</p>';
+            document.getElementById('applicantsTable').innerHTML = applicantsHtml;
+            
+            // Providers table
+            let providersHtml = '<table><tr><th>Name</th><th>Email</th><th>Role</th></tr>';
+            providers.forEach(user => {
+                providersHtml += `<tr><td>${user.firstName}</td><td>${user.email}</td><td>Provider</td></tr>`;
+            });
+            providersHtml += '</table>';
+            if (providers.length === 0) providersHtml = '<p>No providers registered yet.</p>';
+            document.getElementById('providersTable').innerHTML = providersHtml;
+        }
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            if (tabName === 'opportunities') {
+                document.querySelector('.tab:first-child').classList.add('active');
+                document.getElementById('opportunitiesTab').classList.add('active');
+            } else {
+                document.querySelector('.tab:last-child').classList.add('active');
+                document.getElementById('usersTab').classList.add('active');
+                displayUsers();
+            }
+        }
+
+        // Initial load
+        displayPending();
+        displayAll();
+        updateStats();
+    </script>
+</body>
+</html>

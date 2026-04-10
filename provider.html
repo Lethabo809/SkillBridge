@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Provider Dashboard - SkillBridge</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f2f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #333;
+        }
+        .form-card, .list-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .opportunity-item {
+            border-bottom: 1px solid #ddd;
+            padding: 10px 0;
+        }
+        .status-pending {
+            color: orange;
+            font-weight: bold;
+        }
+        .status-approved {
+            color: green;
+            font-weight: bold;
+        }
+        .back-link {
+            display: inline-block;
+            margin-top: 20px;
+            color: #007bff;
+            text-decoration: none;
+        }
+        .delete-btn {
+            background-color: #dc3545;
+            margin-top: 5px;
+        }
+        .delete-btn:hover {
+            background-color: #a71d2a;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Provider Dashboard</h1>
+        <p>Welcome, <span id="userName">Provider</span>!</p>
+        
+        <div class="form-card">
+            <h2>Post New Opportunity</h2>
+            <input type="text" id="title" placeholder="Opportunity Title" required>
+            <input type="text" id="company" placeholder="Company Name" required>
+            <input type="text" id="location" placeholder="Location" required>
+            <input type="text" id="duration" placeholder="Duration (e.g., 12 months)" required>
+            <input type="text" id="stipend" placeholder="Stipend (e.g., R5000/month)" required>
+            <textarea id="description" placeholder="Opportunity Description" rows="3" required></textarea>
+            <button id="postBtn">Post Opportunity</button>
+            <p id="postMessage"></p>
+        </div>
+        
+        <div class="list-card">
+            <h2>My Posted Opportunities</h2>
+            <div id="myOpportunities"></div>
+        </div>
+        
+        <a href="/login.html" class="back-link">← Logout</a>
+    </div>
+
+    <script>
+        // Load provider name from localStorage
+        const userData = localStorage.getItem('userData');
+        if (userData) {
+            const user = JSON.parse(userData);
+            document.getElementById('userName').innerHTML = user.firstName || 'Provider';
+        }
+        
+        // Load existing opportunities from localStorage
+        let providerOpportunities = JSON.parse(localStorage.getItem('providerOpportunities') || '[]');
+        
+        function displayMyOpportunities() {
+            const container = document.getElementById('myOpportunities');
+            if (providerOpportunities.length === 0) {
+                container.innerHTML = '<p>No opportunities posted yet.</p>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            providerOpportunities.forEach((opp, index) => {
+                const div = document.createElement('div');
+                div.className = 'opportunity-item';
+                div.innerHTML = `
+                    <strong>${opp.title}</strong> - ${opp.company}<br>
+                    ${opp.location} | ${opp.duration} | ${opp.stipend}<br>
+                    <small>${opp.description}</small><br>
+                    <span class="${opp.status === 'pending' ? 'status-pending' : 'status-approved'}">Status: ${opp.status || 'pending'}</span><br>
+                    <button class="delete-btn" data-index="${index}">Delete</button>
+                `;
+                container.appendChild(div);
+            });
+            
+            // Add delete functionality
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const index = btn.getAttribute('data-index');
+                    providerOpportunities.splice(index, 1);
+                    localStorage.setItem('providerOpportunities', JSON.stringify(providerOpportunities));
+                    displayMyOpportunities();
+                });
+            });
+        }
+        
+        // Post new opportunity
+        document.getElementById('postBtn').addEventListener('click', () => {
+            const newOpp = {
+                title: document.getElementById('title').value,
+                company: document.getElementById('company').value,
+                location: document.getElementById('location').value,
+                duration: document.getElementById('duration').value,
+                stipend: document.getElementById('stipend').value,
+                description: document.getElementById('description').value,
+                status: 'pending'
+            };
+            
+            if (!newOpp.title || !newOpp.company) {
+                document.getElementById('postMessage').innerHTML = 'Please fill at least title and company.';
+                document.getElementById('postMessage').style.color = 'red';
+                return;
+            }
+            
+            providerOpportunities.push(newOpp);
+            localStorage.setItem('providerOpportunities', JSON.stringify(providerOpportunities));
+            
+            // Clear form
+            document.getElementById('title').value = '';
+            document.getElementById('company').value = '';
+            document.getElementById('location').value = '';
+            document.getElementById('duration').value = '';
+            document.getElementById('stipend').value = '';
+            document.getElementById('description').value = '';
+            
+            document.getElementById('postMessage').innerHTML = 'Opportunity posted successfully! Waiting for admin approval.';
+            document.getElementById('postMessage').style.color = 'green';
+            
+            displayMyOpportunities();
+            
+            setTimeout(() => {
+                document.getElementById('postMessage').innerHTML = '';
+            }, 3000);
+        });
+        
+        // Initial display
+        displayMyOpportunities();
+    </script>
+</body>
+</html>

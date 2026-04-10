@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - SkillBridge</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f2f5;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            width: 350px;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .google-btn {
+            background-color: #db4437;
+            margin-top: 10px;
+        }
+        .error {
+            color: red;
+            margin-top: 10px;
+            text-align: center;
+        }
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 15px;
+            color: #007bff;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Login to SkillBridge</h2>
+        <form id="loginForm">
+            <input type="email" id="email" placeholder="Email" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <button type="submit">Login</button>
+        </form>
+        <button class="google-btn" id="googleLogin">Login with Google</button>
+        <div id="errorMsg" class="error"></div>
+        <a href="/" class="back-link">← Back to Role Selection</a>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDgirf1peij-kkhv9ir_5ea-L245W921w8",
+            authDomain: "skillbridge-5dcec.firebaseapp.com",
+            projectId: "skillbridge-5dcec",
+            storageBucket: "skillbridge-5dcec.firebasestorage.app",
+            messagingSenderId: "188202128236",
+            appId: "1:188202128236:web:aee457ff824cba8c965949",
+            measurementId: "G-NBYFQX660Y"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        
+        function redirectBasedOnRole() {
+            const userRole = localStorage.getItem('userRole');
+            
+            if (userRole === 'Applicant') {
+                window.location.href = '/dummy-site/applicant.html';
+            } else if (userRole === 'Provider') {
+                window.location.href = '/dummy-site/provider.html';
+            } else if (userRole === 'Admin') {
+                window.location.href = '/dummy-site/admin.html';
+            } else {
+                window.location.href = '/dummy-site/applicant.html';
+            }
+        }
+        
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const userCredential = await firebase.auth().signInWithEmailAndPassword(email, password);
+                redirectBasedOnRole();
+            } catch (error) {
+                document.getElementById('errorMsg').innerText = 'Login failed: ' + error.message;
+            }
+        });
+        
+        document.getElementById('googleLogin').addEventListener('click', async () => {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            try {
+                const result = await firebase.auth().signInWithPopup(provider);
+                redirectBasedOnRole();
+            } catch (error) {
+                document.getElementById('errorMsg').innerText = 'Google login failed: ' + error.message;
+            }
+        });
+    </script>
+</body>
+</html>
